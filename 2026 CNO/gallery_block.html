@@ -34,7 +34,7 @@
 <script>
 (function(){
  const root=document.getElementById('cno26');if(!root||root.dataset.initialized)return;root.dataset.initialized='1';
- const MANIFEST='https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/cno_2026_photos_manifest.json';
+ const MANIFEST='https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/2026%20CNO/cno_2026_photos_manifest.json';
  const PER_PAGE=48,$=id=>root.querySelector('#'+id),grid=$('cno26-grid'),pages=$('cno26-pages'),status=$('cno26-status'),controls=$('cno26-controls'),count=$('cno26-count'),jump=$('cno26-jump');
  let photos=[],page=1;
  const ext=p=>{const m=(p.filename||new URL(p.url).pathname).match(/\.(jpe?g|png|webp|heic)(?:$|\?)/i);return m?m[1].toLowerCase():'jpg'};

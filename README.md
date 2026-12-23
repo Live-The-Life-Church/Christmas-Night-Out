@@ -1,3 +1,22 @@
+# Christmas Night Out — Santa Photo Distribution
+
+**Live The Life Church (LTL)** | Annual photo distribution system
+
+## Annual folders
+
+- [2025 CNO](2025%20CNO/) — archived family-name search scripts, original extraction script and both 2025 manifests.
+- [2026 CNO](2026%20CNO/) — temporary browse-and-download gallery, operating instructions, extractor, renaming script and 2026 manifest.
+
+For 2026 only, families browse sequentially numbered photos. The plan is to return to family-name search in 2027. Photos remain hosted on Squarespace; GitHub stores the manifest and code.
+
+**2026 manifest:** `https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/2026%20CNO/cno_2026_photos_manifest.json`
+
+The root-level empty 2026 manifest is temporarily retained for compatibility with the already-deployed Squarespace search block. Remove it after deploying the updated gallery block; populate only the manifest in `2026 CNO/`.
+
+## Original operating guide (historical)
+
+The following guide describes the original search workflow; its old paths and 2026 search instructions are historical. Use the annual folder documentation for current deployment.
+
 # Christmas Night Out --- Santa Photo Distribution
 
 **Live The Life Church (LTL)** \| Annual photo distribution system
@@ -102,7 +121,7 @@ Do not leave the file blank or delete it. The 2026 interface displays a coming-s
 ### 2026 manifest endpoint
 
 ``` text
-https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/refs/heads/main/cno_2026_photos_manifest.json
+https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/2026%20CNO/cno_2026_photos_manifest.json
 ```
 
 The Squarespace script uses this raw URL, not the GitHub repository's normal file-view page.
