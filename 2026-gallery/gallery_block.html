@@ -1,0 +1,77 @@
+<!-- 2026 ONLY: Squarespace HTML Code Block, replacing search when ready. -->
+<section id="cno26">
+  <header class="cno26-header"><h2>Santa Photos 2026</h2><p>Browse and download your free Santa photos.</p></header>
+  <p id="cno26-status" role="status">Loading photos…</p>
+  <div id="cno26-controls" hidden><label for="cno26-jump">Jump to Family #</label> <input id="cno26-jump" type="number" min="1" placeholder="123"> <button type="button" id="cno26-go">Go</button> <span id="cno26-count"></span></div>
+  <div id="cno26-grid"></div><nav id="cno26-pages" aria-label="Gallery page navigation"></nav>
+  <dialog id="cno26-dialog"><button type="button" id="cno26-close" aria-label="Close preview">×</button><img id="cno26-large" alt=""><p id="cno26-label"></p></dialog>
+</section>
+<style>
+#cno26{background:#0b0b0b;color:#fff;padding:24px 14px;font-family:inherit}
+#cno26 .cno26-header{text-align:center;background:#8b1b1b;padding:28px 14px;border-radius:8px}
+#cno26 h2{color:#fff;font-size:clamp(28px,4vw,48px);margin:0 0 12px}
+#cno26-status{text-align:center}
+#cno26-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:20px auto}
+#cno26-controls[hidden]{display:none}
+#cno26-jump{box-sizing:border-box;width:110px;padding:10px;font-size:16px;background:#fff;color:#111;border-radius:6px;border:1px solid #ccc}
+#cno26 button{cursor:pointer}
+#cno26-go,.cno26-download,#cno26-pages button{background:#fff;color:#8b1b1b;border:0;border-radius:6px;padding:9px 12px;font-weight:700}
+#cno26-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:20px auto;max-width:1200px}
+.cno26-card{text-align:center;min-width:0}
+.cno26-preview{width:100%;border:0;background:transparent;padding:0}
+.cno26-preview img{display:block;width:100%;height:220px;object-fit:contain;background:#1f1f1f;border-radius:6px}
+.cno26-card h3{color:#fff;font-size:16px;margin:10px 0}
+.cno26-download{font-size:14px}
+#cno26-pages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;padding:15px 0}
+#cno26-pages button[aria-current="page"]{background:#8b1b1b;color:#fff;border:1px solid #fff}
+#cno26-dialog{border:1px solid #555;background:#111;color:#fff;max-width:94vw;max-height:90vh}
+#cno26-dialog::backdrop{background:rgba(0,0,0,.88)}
+#cno26-large{display:block;max-width:100%;max-height:75vh;object-fit:contain;margin:auto}
+#cno26-close{float:right;background:#fff;color:#111;border:0;border-radius:5px;font-size:24px}
+@media(max-width:800px){#cno26-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cno26-preview img{height:175px}}
+@media(max-width:480px){#cno26-grid{gap:10px}.cno26-preview img{height:145px}.cno26-download{font-size:12px}}
+</style>
+<script>
+(function(){
+ const root=document.getElementById('cno26');if(!root||root.dataset.initialized)return;root.dataset.initialized='1';
+ const MANIFEST='https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/cno_2026_photos_manifest.json';
+ const PER_PAGE=48,$=id=>root.querySelector('#'+id),grid=$('cno26-grid'),pages=$('cno26-pages'),status=$('cno26-status'),controls=$('cno26-controls'),count=$('cno26-count'),jump=$('cno26-jump');
+ let photos=[],page=1;
+ const ext=p=>{const m=(p.filename||new URL(p.url).pathname).match(/\.(jpe?g|png|webp|heic)(?:$|\?)/i);return m?m[1].toLowerCase():'jpg'};
+ async function download(p,button){
+   const old=button.textContent;button.disabled=true;button.textContent='Downloading…';
+   try{const response=await fetch(p.url,{mode:'cors'});if(!response.ok)throw Error(response.status);const object=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=object;a.download='Family_'+p.id+'.'+ext(p);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(object),15000)}
+   catch(err){window.open(p.url,'_blank','noopener');status.textContent='If the photo opens in a new tab, use Save Image to download it.'}
+   finally{button.disabled=false;button.textContent=old}
+ }
+ function makeCard(p){
+   const card=document.createElement('article');card.className='cno26-card';
+   const preview=document.createElement('button');preview.type='button';preview.className='cno26-preview';preview.setAttribute('aria-label','Preview Family '+p.id);
+   const img=document.createElement('img');img.src=p.url;img.alt='Family '+p.id;img.loading='lazy';img.decoding='async';preview.appendChild(img);
+   preview.addEventListener('click',()=>{const dialog=$('cno26-dialog');$('cno26-large').src=p.url;$('cno26-large').alt='Family '+p.id;$('cno26-label').textContent='Family '+p.id;if(dialog.showModal)dialog.showModal();else window.open(p.url,'_blank','noopener')});
+   const title=document.createElement('h3');title.textContent='Family '+p.id;
+   const btn=document.createElement('button');btn.type='button';btn.className='cno26-download';btn.textContent='Download Family '+p.id;btn.addEventListener('click',()=>download(p,btn));
+   card.append(preview,title,btn);return card;
+ }
+ function render(){
+   grid.replaceChildren();pages.replaceChildren();const total=Math.ceil(photos.length/PER_PAGE);page=Math.max(1,Math.min(total,page));
+   const start=(page-1)*PER_PAGE,frag=document.createDocumentFragment();
+   photos.slice(start,start+PER_PAGE).forEach(p=>frag.appendChild(makeCard(p)));grid.appendChild(frag);
+   count.textContent='Photos '+(start+1)+'–'+Math.min(start+PER_PAGE,photos.length)+' of '+photos.length;
+   const button=(label,target,selected)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(selected)b.setAttribute('aria-current','page');b.disabled=selected;b.addEventListener('click',()=>{page=target;render();root.scrollIntoView({behavior:'smooth',block:'start'})});pages.appendChild(b)};
+   if(page>1)button('Previous',page-1,false);
+   let ellipsis=false;for(let n=1;n<=total;n++){if(n===1||n===total||Math.abs(n-page)<=2){button(String(n),n,n===page);ellipsis=false}else if(!ellipsis){const s=document.createElement('span');s.textContent='…';pages.appendChild(s);ellipsis=true}}
+   if(page<total)button('Next',page+1,false);
+ }
+ $('cno26-go').addEventListener('click',()=>{const n=Number(jump.value),i=photos.findIndex(p=>p.id===n);if(i<0){status.textContent='That photo number is unavailable.';return}status.textContent='';page=Math.floor(i/PER_PAGE)+1;render();grid.children[i%PER_PAGE]?.scrollIntoView({behavior:'smooth',block:'center'})});
+ jump.addEventListener('keydown',e=>{if(e.key==='Enter')$('cno26-go').click()});
+ $('cno26-close').addEventListener('click',()=>$('cno26-dialog').close());
+ fetch(MANIFEST,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(raw=>{
+   if(!Array.isArray(raw))throw Error('Manifest must be an array');
+   photos=raw.map((x,i)=>({id:Number(x.id)||i+1,filename:String(x.filename||''),url:String(x.url||x.image||x.src||'')})).filter(x=>{try{const u=new URL(x.url);return u.protocol==='https:'&&u.hostname==='images.squarespace-cdn.com'}catch{return false}});
+   if(!photos.length){status.textContent='Our 2026 Christmas Night Out photos are coming soon! Please check back once they are ready.';return}
+   const seen=new Set();photos.forEach((p,i)=>{if(!Number.isInteger(p.id)||p.id<1||seen.has(p.id))p.id=i+1;seen.add(p.id)});
+   status.textContent='';controls.hidden=false;render();
+ }).catch(err=>{console.error('CNO gallery error:',err);status.textContent='Photos are temporarily unavailable. Please try again later.'});
+})();
+</script>
