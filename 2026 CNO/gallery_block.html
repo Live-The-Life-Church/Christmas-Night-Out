@@ -1,6 +1,7 @@
 <!-- 2026 ONLY: Squarespace HTML Code Block, replacing search when ready. -->
 <section id="cno26">
-  <header class="cno26-header"><h2>Santa Photos 2026</h2><p>Browse and download your free Santa photos.</p></header>
+  <header class="cno26-header"><h2>Santa Photos 2026</h2><p>Choose where your photo was taken, then browse and download your free Santa photos.</p></header>
+  <div id="cno26-locations" role="group" aria-label="Photo location" hidden><button type="button" data-location="inside" aria-pressed="true">Inside Photos</button><button type="button" data-location="outside" aria-pressed="false">Outside Photos</button></div>
   <p id="cno26-status" role="status">Loading photos…</p>
   <div id="cno26-controls" hidden><label for="cno26-jump">Jump to Family #</label> <input id="cno26-jump" type="number" min="1" placeholder="123"> <button type="button" id="cno26-go">Go</button> <span id="cno26-count"></span></div>
   <div id="cno26-grid"></div><nav id="cno26-pages" aria-label="Gallery page navigation"></nav>
@@ -11,6 +12,11 @@
 #cno26 .cno26-header{text-align:center;background:#8b1b1b;padding:28px 14px;border-radius:8px}
 #cno26 h2{color:#fff;font-size:clamp(28px,4vw,48px);margin:0 0 12px}
 #cno26-status{text-align:center}
+#cno26-locations{display:flex;gap:12px;justify-content:center;margin:20px auto;flex-wrap:wrap}
+#cno26-locations[hidden]{display:none}
+#cno26-locations button{border:2px solid #fff;background:#252525;color:#fff;border-radius:6px;padding:12px 22px;font-weight:700}
+#cno26-locations button[aria-pressed="true"]{background:#8b1b1b}
+#cno26 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #cno26-controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:20px auto}
 #cno26-controls[hidden]{display:none}
 #cno26-jump{box-sizing:border-box;width:110px;padding:10px;font-size:16px;background:#fff;color:#111;border-radius:6px;border:1px solid #ccc}
@@ -36,42 +42,67 @@
  const root=document.getElementById('cno26');if(!root||root.dataset.initialized)return;root.dataset.initialized='1';
  const MANIFEST='https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/2026%20CNO/cno_2026_photos_manifest.json';
  const PER_PAGE=48,$=id=>root.querySelector('#'+id),grid=$('cno26-grid'),pages=$('cno26-pages'),status=$('cno26-status'),controls=$('cno26-controls'),count=$('cno26-count'),jump=$('cno26-jump');
- let photos=[],page=1;
+ const locations=$('cno26-locations'),tabs=[...locations.querySelectorAll('button')];
+ const groups={inside:[],outside:[]}, savedPage={inside:1,outside:1};
+ let location='inside',photos=[],page=1;
+ const locationName=p=>p.location==='inside'?'Inside':'Outside';
+ const label=p=>locationName(p)+' • Family '+p.id;
  const ext=p=>{const m=(p.filename||new URL(p.url).pathname).match(/\.(jpe?g|png|webp|heic)(?:$|\?)/i);return m?m[1].toLowerCase():'jpg'};
  async function download(p,button){
    const old=button.textContent;button.disabled=true;button.textContent='Downloading…';
-   try{const response=await fetch(p.url,{mode:'cors'});if(!response.ok)throw Error(response.status);const object=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=object;a.download='Family_'+p.id+'.'+ext(p);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(object),15000)}
-   catch(err){window.open(p.url,'_blank','noopener');status.textContent='If the photo opens in a new tab, use Save Image to download it.'}
+   try{const response=await fetch(p.url,{mode:'cors'});if(!response.ok)throw Error(response.status);const object=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=object;a.download=locationName(p)+'_Family_'+p.id+'.'+ext(p);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(object),15000)}
+   catch(err){if(button.nextElementSibling?.classList.contains('cno26-save'))return;const link=document.createElement('a');link.href=p.url;link.target='_blank';link.rel='noopener';link.textContent='Open photo to save';link.className='cno26-download cno26-save';button.after(link);status.textContent='Direct download is unavailable. Use the Open photo to save link below the photo.';}
    finally{button.disabled=false;button.textContent=old}
  }
  function makeCard(p){
    const card=document.createElement('article');card.className='cno26-card';
-   const preview=document.createElement('button');preview.type='button';preview.className='cno26-preview';preview.setAttribute('aria-label','Preview Family '+p.id);
-   const img=document.createElement('img');img.src=p.url;img.alt='Family '+p.id;img.loading='lazy';img.decoding='async';preview.appendChild(img);
-   preview.addEventListener('click',()=>{const dialog=$('cno26-dialog');$('cno26-large').src=p.url;$('cno26-large').alt='Family '+p.id;$('cno26-label').textContent='Family '+p.id;if(dialog.showModal)dialog.showModal();else window.open(p.url,'_blank','noopener')});
+   const preview=document.createElement('button');preview.type='button';preview.className='cno26-preview';preview.setAttribute('aria-label','Preview '+label(p));
+   const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=label(p);const thumb=new URL(p.url);thumb.searchParams.set('format','750w');img.src=thumb.href;img.addEventListener('error',()=>{if(img.src!==p.url)img.src=p.url;},{once:true});preview.appendChild(img);
+   preview.addEventListener('click',()=>{const dialog=$('cno26-dialog');$('cno26-large').src=p.url;$('cno26-large').alt=label(p);$('cno26-label').textContent=label(p);if(dialog.showModal)dialog.showModal();else window.open(p.url,'_blank','noopener')});
    const title=document.createElement('h3');title.textContent='Family '+p.id;
-   const btn=document.createElement('button');btn.type='button';btn.className='cno26-download';btn.textContent='Download Family '+p.id;btn.addEventListener('click',()=>download(p,btn));
+   const btn=document.createElement('button');btn.type='button';btn.className='cno26-download';btn.textContent='Download Family '+p.id;btn.setAttribute('aria-label','Download '+label(p));btn.addEventListener('click',()=>download(p,btn));
    card.append(preview,title,btn);return card;
  }
  function render(){
-   grid.replaceChildren();pages.replaceChildren();const total=Math.ceil(photos.length/PER_PAGE);page=Math.max(1,Math.min(total,page));
+   grid.replaceChildren();pages.replaceChildren();
+   controls.hidden=!photos.length;
+   if(!photos.length){count.textContent='';status.textContent=locationName({location})+' photos are coming soon!';return;}
+   status.textContent='';
+   const total=Math.ceil(photos.length/PER_PAGE);page=Math.max(1,Math.min(total,page));
    const start=(page-1)*PER_PAGE,frag=document.createDocumentFragment();
    photos.slice(start,start+PER_PAGE).forEach(p=>frag.appendChild(makeCard(p)));grid.appendChild(frag);
-   count.textContent='Photos '+(start+1)+'–'+Math.min(start+PER_PAGE,photos.length)+' of '+photos.length;
+   savedPage[location]=page;
+   count.textContent=locationName({location})+' photos '+(start+1)+'–'+Math.min(start+PER_PAGE,photos.length)+' of '+photos.length;
    const button=(label,target,selected)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(selected)b.setAttribute('aria-current','page');b.disabled=selected;b.addEventListener('click',()=>{page=target;render();root.scrollIntoView({behavior:'smooth',block:'start'})});pages.appendChild(b)};
    if(page>1)button('Previous',page-1,false);
    let ellipsis=false;for(let n=1;n<=total;n++){if(n===1||n===total||Math.abs(n-page)<=2){button(String(n),n,n===page);ellipsis=false}else if(!ellipsis){const s=document.createElement('span');s.textContent='…';pages.appendChild(s);ellipsis=true}}
    if(page<total)button('Next',page+1,false);
  }
- $('cno26-go').addEventListener('click',()=>{const n=Number(jump.value),i=photos.findIndex(p=>p.id===n);if(i<0){status.textContent='That photo number is unavailable.';return}status.textContent='';page=Math.floor(i/PER_PAGE)+1;render();grid.children[i%PER_PAGE]?.scrollIntoView({behavior:'smooth',block:'center'})});
+ function selectLocation(next){
+   location=next;photos=groups[next];page=savedPage[next];jump.value='';
+   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.location===next)));
+   render();
+ }
+ tabs.forEach(b=>b.addEventListener('click',()=>selectLocation(b.dataset.location)));
+ $('cno26-go').addEventListener('click',()=>{const n=Number(jump.value),i=photos.findIndex(p=>p.id===n);if(i<0){status.textContent='That family number is unavailable in the '+locationName({location})+' gallery.';return}status.textContent='';page=Math.floor(i/PER_PAGE)+1;render();grid.children[i%PER_PAGE]?.scrollIntoView({behavior:'smooth',block:'center'})});
  jump.addEventListener('keydown',e=>{if(e.key==='Enter')$('cno26-go').click()});
  $('cno26-close').addEventListener('click',()=>$('cno26-dialog').close());
  fetch(MANIFEST,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(raw=>{
    if(!Array.isArray(raw))throw Error('Manifest must be an array');
-   photos=raw.map((x,i)=>({id:Number(x.id)||i+1,filename:String(x.filename||''),url:String(x.url||x.image||x.src||'')})).filter(x=>{try{const u=new URL(x.url);return u.protocol==='https:'&&u.hostname==='images.squarespace-cdn.com'}catch{return false}});
-   if(!photos.length){status.textContent='Our 2026 Christmas Night Out photos are coming soon! Please check back once they are ready.';return}
-   const seen=new Set();photos.forEach((p,i)=>{if(!Number.isInteger(p.id)||p.id<1||seen.has(p.id))p.id=i+1;seen.add(p.id)});
-   status.textContent='';controls.hidden=false;render();
+   const seen=new Set(),urls=new Set();
+   for(const x of raw){
+     if(!x||!Object.hasOwn(groups,x.location)||!Number.isSafeInteger(x.id)||x.id<1)throw Error('Invalid location or family ID');
+     const u=new URL(x.url);
+     if(u.protocol!=='https:'||u.hostname!=='images.squarespace-cdn.com')throw Error('Invalid Squarespace CDN URL');
+     const key=x.location+':'+x.id;
+     if(seen.has(key)||urls.has(u.href))throw Error('Duplicate photo ID or URL');
+     seen.add(key);urls.add(u.href);
+     groups[x.location].push({id:x.id,location:x.location,filename:String(x.filename||''),url:u.href});
+   }
+   for(const group of Object.values(groups))group.sort((a,b)=>a.id-b.id);
+   if(!raw.length){status.textContent='Our 2026 Christmas Night Out photos are coming soon! Please check back once they are ready.';return;}
+   tabs.forEach(b=>{b.disabled=false;b.textContent=locationName({location:b.dataset.location})+' Photos ('+groups[b.dataset.location].length+')'});
+   locations.hidden=false;selectLocation(groups.inside.length?'inside':'outside');
  }).catch(err=>{console.error('CNO gallery error:',err);status.textContent='Photos are temporarily unavailable. Please try again later.'});
 })();
 </script>

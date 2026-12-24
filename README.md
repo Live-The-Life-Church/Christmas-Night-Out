@@ -5,9 +5,9 @@
 ## Annual folders
 
 - [2025 CNO](2025%20CNO/) — archived family-name search scripts, original extraction script and both 2025 manifests.
-- [2026 CNO](2026%20CNO/) — temporary browse-and-download gallery, operating instructions, extractor, renaming script and 2026 manifest.
+- [2026 CNO](2026%20CNO/) — temporary Inside/Outside browse-and-download gallery, operating instructions, extractor, renaming and manifest merging scripts, and 2026 manifest.
 
-For 2026 only, families browse sequentially numbered photos. The plan is to return to family-name search in 2027. Photos remain hosted on Squarespace; GitHub stores the manifest and code.
+For 2026 only, families choose Inside or Outside and browse independently numbered photos. The plan is to return to family-name search in 2027. Photos remain hosted on Squarespace; GitHub stores the manifest and code.
 
 **2026 manifest:** `https://raw.githubusercontent.com/Live-The-Life-Church/Christmas-Night-Out/main/2026%20CNO/cno_2026_photos_manifest.json`
 

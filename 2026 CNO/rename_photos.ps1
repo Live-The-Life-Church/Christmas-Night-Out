@@ -1,27 +1,42 @@
 # Dry run: .\rename_photos.ps1 -Folder "C:\SantaPhotos"
 # Apply:   .\rename_photos.ps1 -Folder "C:\SantaPhotos" -Apply
-# Work ONLY on a backed-up copy of your photos.
+# Folder must contain Inside and either Out or Outside. Work on a BACKED-UP copy.
 param([Parameter(Mandatory=$true)][string]$Folder,[switch]$Apply)
 $ErrorActionPreference='Stop'
-$exts=@('.jpg','.jpeg','.png','.webp','.heic')
-$items=@(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $exts -contains $_.Extension.ToLowerInvariant() } | Sort-Object Name)
-if (!$items.Count) { throw 'No supported photos found.' }
-$width=[Math]::Max(4,$items.Count.ToString().Length)
-$plan=@(for($i=0;$i -lt $items.Count;$i++){[pscustomobject]@{Old=$items[$i].Name;New=('CNO_2026_'+($i+1).ToString('D'+$width)+$items[$i].Extension.ToLowerInvariant())}})
-$plan | Format-Table -AutoSize
-Write-Host ("Photos: {0}; ordering: alphabetical by original filename" -f $plan.Count)
-if(-not $Apply){Write-Host 'Dry run only. Review mapping, then add -Apply.';return}
-# Two-phase move prevents collisions between old and new photo filenames.
-$staged=@()
-try{
-  for($i=0;$i -lt $items.Count;$i++){
-    $temp='__CNO_STAGE_'+[guid]::NewGuid().ToString('N')+$items[$i].Extension
-    Rename-Item -LiteralPath $items[$i].FullName -NewName $temp
-    $staged += [pscustomobject]@{Temp=$temp;Final=$plan[$i].New}
+$dirs=@(Get-ChildItem -LiteralPath $Folder -Directory)
+$inside=@($dirs | Where-Object { $_.Name -eq 'Inside' })
+$outside=@($dirs | Where-Object { $_.Name -in @('Out','Outside') })
+if($inside.Count -ne 1 -or $outside.Count -ne 1){throw 'Expected exactly one Inside and one Out or Outside folder.'}
+$plan=@()
+foreach($group in @(@{Dir=$inside[0];Tag='IN'},@{Dir=$outside[0];Tag='OUT'})){
+  $items=@(Get-ChildItem -LiteralPath $group.Dir.FullName -File | Where-Object { $_.Extension -in @('.jpg','.jpeg') })
+  if(!$items.Count){throw "No JPEG files in $($group.Dir.FullName)"}
+  $prefix='CNO_2026_'+$group.Tag+'_'
+  $already=@($items | Where-Object { $_.BaseName -match ('^'+$prefix+'[0-9]+$') })
+  if($already.Count -eq $items.Count){
+    Write-Host "$($group.Dir.Name) already renamed; leaving unchanged."
+    continue
   }
-  foreach($item in $staged){Rename-Item -LiteralPath (Join-Path $Folder $item.Temp) -NewName $item.Final}
-  Write-Host "Renamed $($staged.Count) photos."
+  if($already.Count -or @($items | Where-Object { $_.BaseName -notmatch '^IMG_[0-9]+$' }).Count){throw "Unexpected/mixed JPEG filenames in $($group.Dir.Name). No changes made."}
+  $items=@($items | Sort-Object @{Expression={[long]($_.BaseName -replace '^IMG_','')}},Name)
+  $width=[Math]::Max(4,$items.Count.ToString().Length)
+  for($i=0;$i -lt $items.Count;$i++){
+    $file=$items[$i]
+    $new=$prefix+($i+1).ToString('D'+$width)+$file.Extension.ToLowerInvariant()
+    $target=Join-Path $group.Dir.FullName $new
+    if(Test-Path -LiteralPath $target){throw "Destination already exists: $target"}
+    $plan += [pscustomobject]@{Location=$group.Dir.Name;Old=$file.Name;New=$new;Source=$file.FullName;Target=$target}
+  }
+}
+$plan | Format-Table Location,Old,New -AutoSize
+Write-Host "Total proposed renames: $($plan.Count)"
+if(-not $Apply){Write-Host 'Dry run only. Review before adding -Apply.';return}
+$done=@()
+try{
+  foreach($p in $plan){Rename-Item -LiteralPath $p.Source -NewName $p.New; $done += $p}
 }catch{
-  Write-Warning 'A rename failed; restore from original backup after examining the folder.'
+  Write-Warning 'Rename failed; attempting to restore completed renames.'
+  foreach($p in $done){try{Rename-Item -LiteralPath $p.Target -NewName $p.Old}catch{Write-Warning "Restore failed: $($p.Target)"}}
   throw
 }
+Write-Host "Renamed $($done.Count) files. Keep Inside and Out/Outside separate."

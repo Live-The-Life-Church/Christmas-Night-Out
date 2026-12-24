@@ -1,12 +1,14 @@
 [
   {
     "id": 1,
-    "filename": "CNO_2026_0001.jpg",
-    "url": "https://images.squarespace-cdn.com/example/CNO_2026_0001.jpg"
+    "location": "inside",
+    "filename": "CNO_2026_IN_0001.jpg",
+    "url": "https://images.squarespace-cdn.com/example/CNO_2026_IN_0001.jpg"
   },
   {
-    "id": 2,
-    "filename": "CNO_2026_0002.jpg",
-    "url": "https://images.squarespace-cdn.com/example/CNO_2026_0002.jpg"
+    "id": 1,
+    "location": "outside",
+    "filename": "CNO_2026_OUT_0001.jpg",
+    "url": "https://images.squarespace-cdn.com/example/CNO_2026_OUT_0001.jpg"
   }
 ]

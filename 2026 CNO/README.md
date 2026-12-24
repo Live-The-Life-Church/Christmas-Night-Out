@@ -1,44 +1,71 @@
-# Christmas Night Out — 2026 Gallery (temporary exception)
+# Christmas Night Out — 2026 Inside / Outside galleries
 
-For **2026 only**, Live The Life Church uses a browse-and-download gallery instead of the previous family-name search. Preserve `../2025 CNO/new_search.html`, `../2025 CNO/old_search.html`, the 2025 manifests, and the original extraction workflow for the planned return to search in 2027.
+**2026 only:** Browse-and-download instead of family-name search. The 2025 archive is unchanged; the plan is to return to family-name search in 2027. Photos live on Squarespace; GitHub stores their URL index.
 
-## Workflow
+## 1. Prepare and rename
 
-1. Keep an untouched backup of the finalized photo dump.
-2. Optionally bulk rename a **copy** of the photos using `rename_photos.ps1` (dry-run first).
-3. Upload photos to one or more Squarespace galleries; photos stay hosted on Squarespace CDN, not GitHub.
-4. On each **live gallery page**, scroll through every photo and run `extract_gallery.js` in browser DevTools Console to download a JSON candidate list.
-5. Verify the extracted photo count, URL quality, and order. If multiple galleries, merge their JSON arrays in desired display order, deduplicate actual duplicate URLs, and renumber IDs sequentially.
-6. Replace the existing **2026 CNO folder's** `cno_2026_photos_manifest.json` with the validated array. Until then leave its current `[]` unchanged.
-7. Replace the deployed Squarespace search Code Block with the complete HTML from `gallery_block.html`. While the manifest is empty it will show the coming-soon message. Test desktop, mobile, downloads and lightbox.
-8. In 2027 restore the original family-name search system rather than reusing this year's special-case gallery.
+Keep an untouched backup. Work on a copy with the following structure:
 
-## Files
+```text
+SantaPhotos/
+  Inside/IMG_123.jpg
+  Inside/IMG_124.jpg
+  Out/IMG_456.jpg
+```
 
-- `gallery_block.html`: single Squarespace HTML Code Block, includes CSS and JavaScript. Loads the manifest in this folder.
-- `extract_gallery.js`: candidate CDN URL extractor for Squarespace gallery pages; review output before upload.
-- `rename_photos.ps1`: Windows PowerShell optional bulk rename, dry-run by default, names `CNO_2026_0001.jpg` etc.
-- `example_manifest.json`: illustrative entries, **not live photos**.
+`Outside` is also accepted instead of `Out`. JPEGs are sorted numerically by original IMG number (not capture time); numbering restarts at 1 for each location. Other filename patterns cause the script to stop rather than guess. The script does not modify image contents.
 
-## Gallery
+```powershell
+.\rename_photos.ps1 -Folder "C:\SantaPhotos"
+.\rename_photos.ps1 -Folder "C:\SantaPhotos" -Apply
+```
 
-48 photos per page; responsive grid (4 desktop, 2 mobile), uncropped previews, lightbox, numbered pagination, and Jump to Family #. Numbering refers to **each photo**, not necessarily a unique family. Cards show `Family 1`, `Download Family 1`. On successful cross-origin browser download the suggested filename is `Family_1.jpg`; if the CDN disallows cross-origin fetch, the browser opens the original for manual saving.
+Review the dry run first. The source filenames become `CNO_2026_IN_0001.jpg` and `CNO_2026_OUT_0001.jpg`. Already fully renamed folders are skipped; mixed names are rejected. Keep the folders separate and note each count.
 
-## Manifest
+## 2. Upload and extract
 
-The live file remains at `cno_2026_photos_manifest.json` in `2026 CNO/`. Valid example:
+1. Upload inside and outside photos to separate Squarespace source galleries. If gallery limits require multiple pages, keep the existing numbering across batches. Do not re-run the renamer on batches.
+2. Open each published gallery, scroll through all images, and paste `extract_gallery.js` into the browser DevTools Console.
+3. The extractor reads the location and ID from the renamed CDN filename and removes the `format` size parameter. It stops on unrecognized images or conflicting IDs; if Squarespace does not preserve filenames, inspect the markup before proceeding. Do not assign IDs by page order.
+4. Save all uniquely named extraction JSON files into one dedicated folder. Verify URL quality, counts, and that no unrelated images were included. Multiple source pages are supported.
+
+## 3. Merge and validate
+
+Run the following with **actual** inside and outside photo counts (numbers below are examples):
+
+```powershell
+.\merge_manifest.ps1 -Folder "C:\CNO\Extracted" -InsideCount 350 -OutsideCount 250
+```
+
+The merger validates location, numeric ID, filename, URL, unique IDs per location, duplicate URLs, expected counts and sequential numbering. Identical repeated records are deduplicated. It writes `cno_2026_photos_manifest.json` locally and refuses to overwrite an existing output.
+
+Example schema (placeholder URLs only):
 
 ```json
 [
-  {"id":1,"filename":"CNO_2026_0001.jpg","url":"https://images.squarespace-cdn.com/example/CNO_2026_0001.jpg"},
-  {"id":2,"filename":"CNO_2026_0002.jpg","url":"https://images.squarespace-cdn.com/example/CNO_2026_0002.jpg"}
+  {
+    "id": 1,
+    "location": "inside",
+    "filename": "CNO_2026_IN_0001.jpg",
+    "url": "https://images.squarespace-cdn.com/example/CNO_2026_IN_0001.jpg"
+  },
+  {
+    "id": 1,
+    "location": "outside",
+    "filename": "CNO_2026_OUT_0001.jpg",
+    "url": "https://images.squarespace-cdn.com/example/CNO_2026_OUT_0001.jpg"
+  }
 ]
 ```
 
-Validate unique sequential IDs and working full-image CDN URLs. Avoid using Squarespace thumbnail URLs or unrelated site assets. Gallery markup can differ between Squarespace layouts; test extractor results against the live gallery before publishing.
+## 4. Deploy and publish
+
+- Keep `2026 CNO/cno_2026_photos_manifest.json` as `[]` until the photos are ready.
+- Copy the entire `gallery_block.html` into a Squarespace HTML Code Block to replace the current search UI. With an empty manifest the page shows a coming-soon message.
+- After approval, replace the **2026 CNO folder's** manifest with the validated merged file and commit to main. Do not populate the temporary root-level manifest; it exists only for the previously deployed search block. It can be removed after the new gallery is deployed and verified.
+- Verify the public page displays Inside/Outside buttons with photo counts, separate pagination (48 per page), jump-to-family number in the selected location, uncropped previews and individual downloads. IDs have no leading zeroes in labels. Downloads request filenames such as `Inside_Family_1.jpg` and `Outside_Family_1.jpg`. If CORS prevents downloading, a manual save link appears; browser filenames may differ.
+- Test both locations on desktop/mobile and check full-image resolution via the CDN. The extractor has not yet been validated on the actual 2026 galleries.
 
 ## Privacy
 
-Publicly browsable images and the public GitHub manifest are **not private**, even if a Squarespace page is hidden from navigation. Obtain leadership approval and follow photo consent/child safety policies before publishing; use an access-controlled delivery system if public browsing is not authorized.
-
-The root-level 2026 empty manifest is temporarily retained for the already-deployed search block. After deploying the new gallery block, remove that compatibility copy; publish photos only to the manifest in this folder.
+Public browsing and a public manifest are not access control. Confirm church approval and photo consent before publication. Do not publish names, private registration data, or unrelated photos.
